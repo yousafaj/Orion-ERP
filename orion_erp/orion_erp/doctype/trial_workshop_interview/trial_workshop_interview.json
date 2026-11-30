@@ -83,8 +83,9 @@
   },
   {
    "fieldname": "designation",
-   "fieldtype": "Data",
-   "label": "Designation"
+   "fieldtype": "Link",
+   "label": "Designation",
+   "options": "Designation"
   },
   {
    "fieldname": "interview_evaluation_report",
@@ -97,7 +98,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-11 11:57:43.567559",
+ "modified": "2026-11-30 10:33:08.352461",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Trial Workshop Interview",

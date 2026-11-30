@@ -17,7 +17,7 @@ class TrialWorkshopInterview(Document):
 		amended_from: DF.Link | None
 		candidate_name: DF.Data
 		date: DF.Date
-		designation: DF.Data | None
+		designation: DF.Link | None
 		interview_evaluation_report: DF.Attach
 		mob_no: DF.Phone
 		name_of_examiner: DF.Data

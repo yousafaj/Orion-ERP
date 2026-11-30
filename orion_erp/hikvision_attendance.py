@@ -191,7 +191,6 @@ def load_window_state(employee, window_start, window_end):
         fields=["name", "time", "log_type", "attendance"],
         order_by="time asc",
     )
-
     return {
         "first": rows[0] if rows else None,
         "last": rows[-1] if len(rows) > 1 else None,

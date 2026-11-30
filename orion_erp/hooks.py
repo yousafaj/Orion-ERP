@@ -59,6 +59,7 @@ doctype_js = {
     "Sales Invoice": "public/js/sales_invoice.js",
     "Payroll Entry": "public/js/payroll_entry.js",
     "Leave Application": "public/js/leave_accrual.js",
+    "Interview": "public/js/interview.js",
 
     }
 
@@ -358,7 +359,16 @@ doc_events = {
     },
     "Job Offer":{
         "on_update": "orion_erp.orion_erp.validations.job_offer_hooks.job_offer_on_update",
-        "validate": "orion_erp.orion_erp.validations.job_offer_hooks.validate_job_offer_workflow",
+        # "validate": "orion_erp.orion_erp.validations.job_offer_hooks.validate_job_offer_workflow",
+        "before_insert": "orion_erp.orion_erp.validations.job_offer_hooks.fetch_interview_reports",
+        "validate": [
+                "orion_erp.orion_erp.validations.job_offer_hooks.validate_job_offer_workflow",
+                "orion_erp.orion_erp.validations.job_offer_hooks.fetch_interview_reports",
+                "orion_erp.orion_erp.validations.job_offer_hooks.sync_passport_certificate",
+
+                ],
+
+
 
     },
 

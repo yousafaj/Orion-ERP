@@ -58,7 +58,7 @@
 import frappe
 from frappe import _
 from frappe.utils import get_url_to_form
-
+from frappe.utils import get_url_to_form, getdate, today, flt
 
 DOCTYPE = "Job Offer"
 
@@ -71,6 +71,12 @@ PENDING_HR_REVERIFICATION = "Pending HR Re-Verification"
 PENDING_GM = "Pending GM Approval"
 APPROVED = "Approved"
 REJECTED = "Rejected"
+
+CERT_TABLE = "custom_certificates"
+CERT_NAME_FIELD = "certification_name"   # change to your child table's real fieldnames
+CERT_ATTACH_FIELD = "attachment"       # must be an Attach field
+PASSPORT_CERT = "Passport"               # must exist in Employee Certificate
+
 
 
 def get_workflow_recipients(doc, state):
@@ -316,3 +322,121 @@ def validate_job_offer_workflow(doc, method=None):
         # Automatically record the logged-in user
         doc.custom_rejected_by = frappe.session.user
 
+
+
+
+
+def fetch_interview_reports(doc, method=None):
+    # only touch drafts / new docs
+    if not doc.job_applicant or doc.docstatus != 0:
+        return
+
+    existing = {row.get(CERT_ATTACH_FIELD) for row in doc.get(CERT_TABLE) or []}
+
+    def add_row(title, url):
+        if url and url not in existing:
+            doc.append(CERT_TABLE, {
+                CERT_NAME_FIELD: title,
+                CERT_ATTACH_FIELD: url,
+            })
+            existing.add(url)
+
+    # All Job Offers of this applicant (including this one if already saved)
+    offers = frappe.get_all(
+        "Job Offer",
+        filters={"job_applicant": doc.job_applicant},
+        pluck="name",
+    )
+    if doc.name and doc.name not in offers:
+        offers.append(doc.name)
+
+    # 1. Trial Workshop Interview -> interview_evaluation_report
+    names = {doc.applicant_name, doc.job_applicant, *offers}
+    names.discard(None)
+
+    trial_reports = frappe.get_all(
+        "Trial Workshop Interview",
+        filters={
+            "docstatus": 1,
+            "candidate_name": ["in", list(names)],
+        },
+        fields=["interview_evaluation_report"],
+        order_by="creation asc",
+    )
+    for t in trial_reports:
+        add_row("Trial Workshop Interview Report", t.interview_evaluation_report)
+
+    # 2. Interview Feedback -> custom_interview_evaluation_report
+    feedbacks = frappe.get_all(
+        "Interview Feedback",
+        filters={"job_applicant": doc.job_applicant, "docstatus": 1},
+        fields=["custom_interview_evaluation_report"],
+    )
+    for f in feedbacks:
+        add_row("Interview Evaluation Report", f.custom_interview_evaluation_report)
+
+
+def sync_passport_certificate(doc, method=None):
+    passport_no = doc.get("custom_passport_no")
+    passport_exp = doc.get("custom_passport_exp")
+
+    row = next(
+        (r for r in doc.get(CERT_TABLE) or [] if r.get(CERT_NAME_FIELD) == PASSPORT_CERT),
+        None,
+    )
+
+    if not passport_no and not passport_exp:
+        if row:
+            doc.remove(row)
+        return
+
+    if not row:
+        row = doc.append(CERT_TABLE, {CERT_NAME_FIELD: PASSPORT_CERT})
+
+    row.reference_no = passport_no
+    row.date_of_expiry = passport_exp
+
+    if passport_exp:
+        row.status = "Expired" if getdate(passport_exp) < getdate(today()) else "Active"
+
+
+
+
+@frappe.whitelist()
+def get_interview_details(job_applicant):
+    """Latest non-empty values from this applicant's interviews."""
+    result = {}
+    if not job_applicant:
+        return result
+
+    interviews = frappe.get_all(
+        "Interview",
+        filters={"job_applicant": job_applicant, "docstatus": ["<", 2]},
+        fields=[
+            "custom_visa_status",
+            "custom_visa_expiry_date",
+            "custom_uae_driving_experience",
+        ],
+        order_by="creation desc",
+    )
+
+    # newest interview first; keep the first non-empty value for each field
+    for i in interviews:
+        if i.custom_visa_status and "custom_visa_status" not in result:
+            result["custom_visa_status"] = i.custom_visa_status
+        if i.custom_visa_expiry_date and "custom_visa_expiry" not in result:
+            result["custom_visa_expiry"] = i.custom_visa_expiry_date
+        if i.custom_uae_driving_experience and "custom_driving_license_exp" not in result:
+            result["custom_driving_license_exp"] = flt(i.custom_uae_driving_experience)
+
+    return result
+
+
+def fetch_interview_details(doc, method=None):
+    """Fill empty fields on a draft Job Offer from the Interview."""
+    if not doc.job_applicant or doc.docstatus != 0:
+        return
+
+    for field, value in get_interview_details(doc.job_applicant).items():
+        if not doc.get(field):
+            doc.set(field, value)
