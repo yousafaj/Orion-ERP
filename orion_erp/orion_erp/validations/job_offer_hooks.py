@@ -440,3 +440,7 @@ def fetch_interview_details(doc, method=None):
     for field, value in get_interview_details(doc.job_applicant).items():
         if not doc.get(field):
             doc.set(field, value)
+
+
+
+
