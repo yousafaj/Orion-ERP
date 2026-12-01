@@ -367,10 +367,13 @@ doc_events = {
                 "orion_erp.orion_erp.validations.job_offer_hooks.sync_passport_certificate",
 
                 ],
-
-
-
     },
+
+
+    "Interview": {
+        "on_update": "orion_erp.orion_erp.validations.interview.notify_interviewers_on_schedule"
+    }
+
 
 }
 
