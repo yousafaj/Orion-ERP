@@ -16,7 +16,7 @@
  "margin_left": 15.0,
  "margin_right": 15.0,
  "margin_top": 15.0,
- "modified": "2025-06-25 13:48:06.143622",
+ "modified": "2026-11-30 17:52:39.640380",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "OIFM Job Offer PF",
@@ -24,8 +24,9 @@
  "page_number": "Hide",
  "print_format_builder": 0,
  "print_format_builder_beta": 0,
+ "print_format_for": "DocType",
  "print_format_type": "Jinja",
  "raw_printing": 0,
  "show_section_headings": 0,
- "standard": "Yes"
+ "standard": "No"
 }
