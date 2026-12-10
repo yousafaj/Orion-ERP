@@ -632,11 +632,16 @@ frappe.ui.form.on("Job Offer", {
         ];
 
         // Hide only for these two users, and only after the record is saved
-        const hide = !frm.is_new() && hide_for.includes(frappe.session.user);
+        const approval_started = !!frm.doc.workflow_state && frm.doc.workflow_state !== "Draft";
+
+        const hide = !frm.is_new()
+            && approval_started
+            && hide_for.includes((frappe.session.user || "").toLowerCase());
 
         frm.set_df_property("offer_terms", "hidden", hide ? 1 : 0);
         frm.set_df_property("custom_additional_allowance", "hidden", hide ? 1 : 0);
 
+        
         if (frm.doc.workflow_state === "Approved") {
             frm.add_custom_button(__("Visa Processing"), function () {
                 frappe.model.with_doctype("Visa Processing", function () {
