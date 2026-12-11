@@ -44,3 +44,5 @@ function set_report_label(frm) {
 
     frm.set_df_property("custom_interview_evaluation_report", "label", label);
 }
+
+

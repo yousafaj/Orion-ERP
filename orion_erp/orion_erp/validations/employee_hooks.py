@@ -2,9 +2,25 @@ import frappe
 from frappe import _
 
 
+RESTRICTED_ROLE = "Own Employee Only"
+
+# Only these requests are restricted. Link dropdown search, fetch-from and
+# form loads are not in this list, so they keep working for every employee.
+LIST_COMMANDS = {
+    "frappe.desk.reportview.get",
+    "frappe.desk.reportview.get_list",
+    "frappe.desk.reportview.get_count",
+    "frappe.desk.reportview.export_query",
+    "frappe.desk.reportview.get_filter_dashboard_data",
+    "frappe.desk.listview.get_group_by_count",
+    "frappe.desk.query_report.run",
+}
+
+
+
 # Normalized lookup to keep user-friendly display names in messages
 # REQUIRED_CERTS_DISPLAY = ["Passport no", "Emirates ID", "Residence Permit", "Work Permit"]
-REQUIRED_CERTS_DISPLAY = ["Passport no"]
+REQUIRED_CERTS_DISPLAY = ["Passport"]
 REQUIRED_CERTS_MAP = {c.strip().lower(): c for c in REQUIRED_CERTS_DISPLAY}
 REQUIRED_CERTS_NORMALIZED = set(REQUIRED_CERTS_MAP.keys())
 
@@ -70,7 +86,7 @@ def _validate_leave_policy_change(doc):
 def _validate_required_certificates(doc):
     """
     Build a set of certification_name values from the child table and verify
-    that it includes: Passport no, Emirates ID, Residence Permit, Work Permit.
+    that it includes: Passport, Emirates ID, Residence Permit, Work Permit.
     """
     present = {
         _normalize(row.certification_name)
@@ -183,3 +199,24 @@ def create_air_ticket_entitlement_from_employee(doc, method=None):
     except Exception as e:
         frappe.log_error(f"Failed to submit Air Ticket Entitlement {entitlement.name}: {e}",
                          "Air Ticket Entitlement (Employee.validate)")
+
+
+
+
+def get_permission_query_conditions(user=None):
+    user = user or frappe.session.user
+ 
+    if user == "Administrator":
+        return ""
+ 
+    if RESTRICTED_ROLE not in frappe.get_roles(user):
+        return ""
+ 
+    cmd = (frappe.form_dict or {}).get("cmd")
+ 
+    if cmd not in LIST_COMMANDS:
+        return ""
+ 
+    # Show only the Employee record linked to this user
+    return f"`tabEmployee`.`user_id` = {frappe.db.escape(user)}"
+ 

@@ -724,6 +724,7 @@ def get_interview_details(job_applicant):
         order_by="creation desc",
     )
 
+
     # newest interview first; keep the first non-empty value for each field
     for i in interviews:
         if i.custom_visa_status and "custom_visa_status" not in result:
@@ -744,3 +745,5 @@ def fetch_interview_details(doc, method=None):
     for field, value in get_interview_details(doc.job_applicant).items():
         if not doc.get(field):
             doc.set(field, value)
+
+

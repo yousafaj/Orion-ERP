@@ -50,7 +50,7 @@ function find_table(frm) {
 function load_accrual(frm) {
     if (!frm.doc.employee) return;
     frappe.call({
-        method: "orion_erp.orion_erp.validations.leave_application.accrual_summary.get_accrual_for_employee",
+        method: "orion_erp.orion_erp.validations.leave_application.get_accrual_for_employee",
         args: { employee: frm.doc.employee, from_date: frm.doc.from_date },
         callback(r) {
             frm.__orion_accrual = r.message || {};
