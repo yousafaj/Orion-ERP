@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "field:candidate_name",
  "creation": "2026-11-11 11:17:27.324974",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -10,6 +11,7 @@
   "candidate_name",
   "name_of_examiner",
   "designation",
+  "emirates_id",
   "column_break_sblk",
   "date",
   "mob_no",
@@ -38,7 +40,8 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Candidate Name",
-   "reqd": 1
+   "reqd": 1,
+   "unique": 1
   },
   {
    "fieldname": "name_of_examiner",
@@ -68,6 +71,7 @@
   {
    "fieldname": "status",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Status",
    "options": "PASSED the test\nFAILED the test",
    "reqd": 1
@@ -92,16 +96,22 @@
    "fieldtype": "Attach",
    "label": "Interview Evaluation Report",
    "reqd": 1
+  },
+  {
+   "fieldname": "emirates_id",
+   "fieldtype": "Data",
+   "label": "Emirates Id"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-30 10:33:08.352461",
+ "modified": "2026-12-11 14:03:30.985434",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Trial Workshop Interview",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {

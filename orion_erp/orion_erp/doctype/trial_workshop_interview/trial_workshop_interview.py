@@ -18,6 +18,7 @@ class TrialWorkshopInterview(Document):
 		candidate_name: DF.Data
 		date: DF.Date
 		designation: DF.Link | None
+		emirates_id: DF.Data | None
 		interview_evaluation_report: DF.Attach
 		mob_no: DF.Phone
 		name_of_examiner: DF.Data
