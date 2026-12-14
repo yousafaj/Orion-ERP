@@ -192,7 +192,6 @@ before_tests = "hrms.tests.test_utils.before_tests"
 # See frappe.core.notifications.get_notification_config
 
 # notification_config = "orion_erp.notifications.get_notification_config"
-
 # Permissions
 # -----------
 # Permissions evaluated in scripted ways
@@ -200,7 +199,10 @@ permission_query_conditions = {
     "Additional Salary": "orion_erp.orion_erp.permission_query.additonal_salary.get_additional_salary_permission_query",
 	"Salary Structure Assignment": "orion_erp.orion_erp.permission_query.salary_structure_assignment.get_ssa_permission_query",
     # "Leave Application": "orion_erp.orion_erp.permission_query.leave_application.leave_application_query",
-    "Rejoining Form": "orion_erp.orion_erp.permission_query.rejoining_form.rejoining_form_query"
+    "Rejoining Form": "orion_erp.orion_erp.permission_query.rejoining_form.rejoining_form_query",
+    "Employee": "orion_erp.orion_erp.validations.employee_hooks.get_permission_query_conditions"
+
+
 }
 #
 # has_permission = {
@@ -367,6 +369,10 @@ doc_events = {
                 "orion_erp.orion_erp.validations.job_offer_hooks.sync_passport_certificate",
 
                 ],
+    },
+
+    "Job Applicant": {
+        "on_update": "orion_erp.orion_erp.validations.job_applicant.link_trial_workshop_interview",
     },
 
 

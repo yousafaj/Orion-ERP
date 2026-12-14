@@ -17,6 +17,7 @@
   "mob_no",
   "status",
   "interview_evaluation_report",
+  "job_applicant",
   "type_of_vehicle_section",
   "remarks_if_any"
  ],
@@ -101,13 +102,22 @@
    "fieldname": "emirates_id",
    "fieldtype": "Data",
    "label": "Emirates Id"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "job_applicant",
+   "fieldtype": "Link",
+   "label": "Job Applicant",
+   "no_copy": 1,
+   "options": "Job Applicant",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-11 14:03:30.985434",
+ "modified": "2026-12-14 09:11:57.194023",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Trial Workshop Interview",

@@ -20,6 +20,7 @@ class TrialWorkshopInterview(Document):
 		designation: DF.Link | None
 		emirates_id: DF.Data | None
 		interview_evaluation_report: DF.Attach
+		job_applicant: DF.Link | None
 		mob_no: DF.Phone
 		name_of_examiner: DF.Data
 		remarks_if_any: DF.SmallText | None
