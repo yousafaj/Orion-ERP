@@ -26,7 +26,9 @@ CERT_EXPIRY_FIELD = "date_of_expiry"
 CERT_MUST_BE_VALID = ["registration", "insurance"]   # [] = check all certificates
 
 BUSY = ("Mobilized",)                         # deployment statuses that mean "busy"
-ALERT_ROLE = "Fleet Manager"
+# ALERT_ROLE = "Fleet Manager"
+
+ALERT_ROLE = "Rental Management"
 # ALERT_DAYS = (30, 7)
 ALERT_DAYS = (2,)        # alert 2 days before expiry. Use (2, 1, 0) to also alert the next day and on the expiry day
 
