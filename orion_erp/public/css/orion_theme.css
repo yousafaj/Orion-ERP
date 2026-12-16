@@ -1,0 +1,41 @@
+/* Full width */
+.container { max-width: 100% !important; padding-left: 24px; padding-right: 24px; }
+
+/* Top bar */
+.navbar { background: #102633 !important; }
+.navbar #navbar-breadcrumbs a,
+.navbar .nav-link { color: #fff !important; }
+
+/* Page background */
+body, .main-section, .page-container, .content,
+.page-head, .page-body { background: #eef2f5 !important; }
+
+/* White cards */
+.form-layout .form-page,
+.frappe-list {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(16, 38, 51, 0.12);
+}
+
+/* Section headings */
+.form-layout .section-head {
+  background: #102633;
+  color: #fff !important;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+
+/* Field names */
+.form-layout .control-label { color: #0b7fb0; font-weight: 600; }
+
+/* Table and list headings */
+.grid-heading-row,
+.list-row-head { background: #dcebf3 !important; }
+
+/* Main button */
+.btn-primary {
+  background: #0b7fb0 !important;
+  border-color: #0b7fb0 !important;
+  color: #fff !important;
+}
