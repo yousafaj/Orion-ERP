@@ -25,5 +25,6 @@ class TrialWorkshopInterview(Document):
 		name_of_examiner: DF.Data
 		remarks_if_any: DF.SmallText | None
 		status: DF.Literal["PASSED the test", "FAILED the test"]
+		submitted_by: DF.Data | None
 	# end: auto-generated types
 	pass

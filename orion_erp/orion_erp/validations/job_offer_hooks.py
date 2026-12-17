@@ -857,6 +857,7 @@ INTERVIEW_TO_OFFER_FIELDS = {
     "custom_passport_expiry": "custom_passport_exp",
     # "custom_driving_expiry_date": "custom_driving_license_exp",   # <- set the Job Offer fieldname
     "custom_uae_driving_experience": "custom_driving_license_exp",
+    "custom_notice_period_required": "custom_notice_period"
 }
 
 def get_users_with_role(role):
