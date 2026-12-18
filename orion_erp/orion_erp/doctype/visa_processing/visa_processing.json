@@ -16,8 +16,6 @@
   "column_break_jqgv",
   "job_trade",
   "nationality",
-  "allocation",
-  "salary",
   "status",
   "rejection_reason",
   "sent_to_operations",
@@ -86,17 +84,8 @@
    "fieldname": "nationality",
    "fieldtype": "Link",
    "label": "Nationality",
-   "options": "Nationality"
-  },
-  {
-   "fieldname": "allocation",
-   "fieldtype": "Data",
-   "label": "Allocation"
-  },
-  {
-   "fieldname": "salary",
-   "fieldtype": "Data",
-   "label": "Salary"
+   "options": "Nationality",
+   "reqd": 1
   },
   {
    "fieldname": "section_break_tqxz",
@@ -126,8 +115,8 @@
   {
    "fieldname": "documents",
    "fieldtype": "Select",
-   "label": "Documents",
-   "options": "\nYes\nNo"
+   "label": "Passport",
+   "options": "\nReceived\nNot Received"
   },
   {
    "depends_on": "eval:doc.processing_requirement == \"Work Permit + Visa Processing\"",
@@ -296,8 +285,7 @@
   {
    "fieldname": "visa_cancelled_date",
    "fieldtype": "Date",
-   "label": "Visa Cancelled Date",
-   "mandatory_depends_on": "eval:doc.processing_requirement == \"Work Permit + Visa Processing\""
+   "label": "Visa Cancelled Date"
   },
   {
    "fieldname": "skill_type",
@@ -349,10 +337,10 @@
   },
   {
    "fieldname": "department",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Department",
    "mandatory_depends_on": "eval:doc.staff_category ==\"Non Office Staff\"",
-   "options": "\nRental Department\nTankering Department\nSolid Waste\nPest Control\nRental Offshore"
+   "options": "Department"
   },
   {
    "fieldname": "re_medical",
@@ -374,7 +362,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-17 09:21:01.998128",
+ "modified": "2026-12-18 14:47:21.112021",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Visa Processing",

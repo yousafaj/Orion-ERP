@@ -20,7 +20,6 @@ class VisaProcessing(Document):
         from orion_erp.orion_erp.doctype.employee_cdt.employee_cdt import Employeecdt
 
         adnoc_medical: DF.Literal["", "Fit to Work", "Remedical - Fit to work", "NA", "Pending", "Unfit", "Remedical"]
-        allocation: DF.Data | None
         candidate_name: DF.Data
         certificates: DF.Table[Employeecdt]
         change_status_approval: DF.Literal["Pending", "Approved", "Rejected", "Not Required"]
@@ -28,8 +27,8 @@ class VisaProcessing(Document):
         contract_signature: DF.Literal["", "Yes", "No"]
         current_passport_location: DF.Literal["", "In", "Out", "With Previous Employer", "Employee"]
         date_of_selection: DF.Date | None
-        department: DF.Literal["", "Rental Department", "Tankering Department", "Solid Waste", "Pest Control", "Rental Offshore"]
-        documents: DF.Literal["", "Yes", "No"]
+        department: DF.Link | None
+        documents: DF.Literal["", "Received", "Not Received"]
         job_applicant: DF.Link
         job_offer_terms: DF.Table[JobOfferTerm]
         job_trade: DF.Literal["", "HEAVY BUS DRIVER", "LIGHT VEHICLE DRIVER"]
@@ -38,7 +37,7 @@ class VisaProcessing(Document):
         labour_application: DF.Literal["", "Yes", "No"]
         last_updated_by: DF.Date | None
         medical_insurance: DF.Literal["", "Yes", "No"]
-        nationality: DF.Link | None
+        nationality: DF.Link
         notes: DF.SmallText | None
         offer_letter: DF.Literal["", "pending", "Accepted", "Not Issued", "Issued but not Accepted Yet"]
         processing_requirement: DF.Literal["", "Work Permit Only", "Work Permit + Visa Processing"]
@@ -46,7 +45,6 @@ class VisaProcessing(Document):
         reason_for_unfit: DF.Data | None
         rejection_reason: DF.SmallText | None
         remarks: DF.SmallText | None
-        salary: DF.Data | None
         salary_start_date: DF.Date | None
         sent_to_operations: DF.Check
         site_mobilization: DF.Date | None
@@ -259,9 +257,12 @@ DEPARTMENT_ROLE_MAP = {
 }
  
 # Names used in the Certificates table (Certification Name column)
-PASSPORT_CERT_NAME = "Passport No"
+PASSPORT_CERT_NAME = "Passport"
 CHANGE_STATUS_CERT_NAME = "Change Status"
-DRIVING_LICENSE = "Driving License"
+DRIVING_LICENSE = "Driving License",
+PASSPORT_BACKSIDE = "Passport Backside"
+# RESIDENCE_PERMIT= "Residence Permit",
+# EMP_INFORMATION_TWP= "EMP Information TWP"
  
  
 def get_role_emails(role):
@@ -342,11 +343,18 @@ def send_to_operations(docname):
     passport_row = get_cert_row(doc, PASSPORT_CERT_NAME)
     change_status_row = get_cert_row(doc, CHANGE_STATUS_CERT_NAME)
     driving_license_row = get_cert_row(doc, DRIVING_LICENSE)
+    passport_backside_row = get_cert_row(doc, PASSPORT_BACKSIDE)
+    # emp_information_twp=get_cert_row(doc, EMP_INFORMATION_TWP)
+
  
     attachments = [
         get_row_attachment(passport_row, PASSPORT_CERT_NAME),
         get_row_attachment(change_status_row, CHANGE_STATUS_CERT_NAME),
-        get_row_attachment(driving_license_row,DRIVING_LICENSE )
+        get_row_attachment(driving_license_row,DRIVING_LICENSE ),
+        get_row_attachment(passport_backside_row,PASSPORT_BACKSIDE ),
+        # get_row_attachment(emp_information_twp,EMP_INFORMATION_TWP ),
+
+
     ]
  
     frappe.sendmail(
