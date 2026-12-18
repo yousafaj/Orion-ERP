@@ -259,7 +259,7 @@ DEPARTMENT_ROLE_MAP = {
 # Names used in the Certificates table (Certification Name column)
 PASSPORT_CERT_NAME = "Passport"
 CHANGE_STATUS_CERT_NAME = "Change Status"
-DRIVING_LICENSE = "Driving License",
+DRIVING_LICENSE = "Driving License"
 PASSPORT_BACKSIDE = "Passport Backside"
 # RESIDENCE_PERMIT= "Residence Permit",
 # EMP_INFORMATION_TWP= "EMP Information TWP"
