@@ -9,7 +9,8 @@
   "name1",
   "issued_date",
   "expiry_date",
-  "attachment"
+  "attachment",
+  "amount"
  ],
  "fields": [
   {
@@ -40,13 +41,19 @@
    "fieldtype": "Attach",
    "in_list_view": 1,
    "label": "Attachment"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Amount"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 14:34:18.761900",
+ "modified": "2026-12-22 15:43:49.847455",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Training Datas",

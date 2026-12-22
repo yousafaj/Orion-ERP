@@ -14,6 +14,7 @@ class TrainingDatas(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		amount: DF.Float
 		attachment: DF.Attach | None
 		expiry_date: DF.Date | None
 		issued_date: DF.Date | None
