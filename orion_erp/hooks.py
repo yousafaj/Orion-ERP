@@ -195,19 +195,45 @@ before_tests = "hrms.tests.test_utils.before_tests"
 # Permissions
 # -----------
 # Permissions evaluated in scripted ways
+# permission_query_conditions = {
+#     "Additional Salary": "orion_erp.orion_erp.permission_query.additonal_salary.get_additional_salary_permission_query",
+# 	"Salary Structure Assignment": "orion_erp.orion_erp.permission_query.salary_structure_assignment.get_ssa_permission_query",
+#     # "Leave Application": "orion_erp.orion_erp.permission_query.leave_application.leave_application_query",
+#     "Rejoining Form": "orion_erp.orion_erp.permission_query.rejoining_form.rejoining_form_query",
+#     # "Leave Application": "orion_erp.orion_erp.validations.employee_hooks.leave_query",
+#     "Employee": "orion_erp.orion_erp.validations.employee_hooks.employee_query",
+#     "Leave Application": [
+#                            "orion_erp.orion_erp.validations.employee_hooks.leave_query",
+#                            "orion_erp.orion_erp.validations.employee_hooks.leave_query",                           
+#                            ]
+
+
+
+
+# }
+# #
+
+
+# has_permission = {
+#     "Employee": "orion_erp.orion_erp.validations.employee_hooks.employee_has_permission",
+#     "Leave Application": "orion_erp.orion_erp.validations.employee_hooks.leave_has_permission",
+
+#     # "Leave Application": "orion_erp.orion_erp.validations.employee_hooks.leave_has_permission"
+# }
+
+
 permission_query_conditions = {
     "Additional Salary": "orion_erp.orion_erp.permission_query.additonal_salary.get_additional_salary_permission_query",
-	"Salary Structure Assignment": "orion_erp.orion_erp.permission_query.salary_structure_assignment.get_ssa_permission_query",
-    # "Leave Application": "orion_erp.orion_erp.permission_query.leave_application.leave_application_query",
+    "Salary Structure Assignment": "orion_erp.orion_erp.permission_query.salary_structure_assignment.get_ssa_permission_query",
     "Rejoining Form": "orion_erp.orion_erp.permission_query.rejoining_form.rejoining_form_query",
-    "Employee": "orion_erp.orion_erp.validations.employee_hooks.get_permission_query_conditions"
-
-
+    "Employee": "orion_erp.orion_erp.validations.employee_hooks.employee_query",
+    "Leave Application": "orion_erp.orion_erp.validations.employee_hooks.leave_query",
 }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+
+has_permission = {
+    "Employee": "orion_erp.orion_erp.validations.employee_hooks.employee_has_permission",
+    "Leave Application": "orion_erp.orion_erp.validations.employee_hooks.leave_has_permission",
+}
 
 # DocType Class
 # ---------------
@@ -311,14 +337,17 @@ doc_events = {
     "Employee": {
         "validate": ["orion_erp.orion_erp.validations.employee_hooks.validate_employee",
                     "orion_erp.orion_erp.services.employee.validate_allowance_amounts",
-                    "orion_erp.orion_erp.services.employee.validate_doj_readonly"],
+                    "orion_erp.orion_erp.services.employee.validate_doj_readonly",
+                    "orion_erp.orion_erp.validations.employee_hooks.set_links"],
         "after_insert": "orion_erp.orion_erp.services.employee.create_salary_structure_assignment",
+
         "on_update": [
             "orion_erp.orion_erp.services.employee.cancel_allocations_and_reallocate_on_doj_change",
             "orion_erp.orion_erp.services.employee.create_salary_structure_assignment",
             "orion_erp.orion_erp.services.employee.create_leave_policy_assignment",
             "orion_erp.orion_erp.services.employee.auto_allocate_hajj_umrah",
-        ]
+        ],
+        # "before_validate": "orion_erp.orion_erp.validations.employee_hooks.set_links"
     },
     "Asset": {
         "autoname": "orion_erp.orion_erp.scripts.autoname_assets.autoname_asset"

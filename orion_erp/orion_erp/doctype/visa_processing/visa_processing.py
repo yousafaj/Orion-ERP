@@ -1,6 +1,7 @@
 
 # Copyright (c) 2026, osama.ahmed@deliverydevs.com and contributors
 # For license information, please see license.txt
+from urllib.parse import urlparse, parse_qs
 
 import frappe
 from frappe.model.document import Document
@@ -16,6 +17,7 @@ class VisaProcessing(Document):
     if TYPE_CHECKING:
         from frappe.types import DF
         from hrms.hr.doctype.job_offer_term.job_offer_term import JobOfferTerm
+        from orion_erp.orion_erp.doctype.additional_allowances.additional_allowances import AdditionalAllowances
         from orion_erp.orion_erp.doctype.confidental_certificates.confidental_certificates import ConfidentalCertificates
         from orion_erp.orion_erp.doctype.employee_cdt.employee_cdt import Employeecdt
 
@@ -26,6 +28,7 @@ class VisaProcessing(Document):
         change_status_approval_date: DF.Date | None
         contract_signature: DF.Literal["", "Yes", "No"]
         current_passport_location: DF.Literal["", "In", "Out", "With Previous Employer", "Employee"]
+        custom_additional_allowance: DF.Table[AdditionalAllowances]
         date_of_selection: DF.Date | None
         department: DF.Link | None
         documents: DF.Literal["", "Received", "Not Received"]
@@ -40,7 +43,8 @@ class VisaProcessing(Document):
         nationality: DF.Link
         notes: DF.SmallText | None
         offer_letter: DF.Literal["", "pending", "Accepted", "Not Issued", "Issued but not Accepted Yet"]
-        processing_requirement: DF.Literal["", "Work Permit Only", "Work Permit + Visa Processing"]
+        operation_departments: DF.Literal["Rental Onshore", "Rental Offshore", "Tankering", "Solid Waste", "Pest Control"]
+        processing_requirement: DF.Literal["", "Work Permit Only", "Work Permit + Visa Processing", "Temporary Work Permit"]
         re_medical: DF.SmallText | None
         reason_for_unfit: DF.Data | None
         rejection_reason: DF.SmallText | None
@@ -249,11 +253,11 @@ def send_medical_insurance_fine_notifications():
 
 
 DEPARTMENT_ROLE_MAP = {
-    "Rental Department": "Rental Management",
-    "Tankering Department": "Tankering Department",
+    "Rental Onshore": "Rental Onshore",
+    "Rental Offshore": "Rental Offshore",
+    "Tankering": "Tankering",
     "Solid Waste": "Solid Waste",
     "Pest Control": "Pest Control",
-    "Rental Offshore": "Rental Offshore",
 }
  
 # Names used in the Certificates table (Certification Name column)
@@ -291,17 +295,43 @@ def get_cert_row(doc, cert_name):
     frappe.throw("No '{0}' row found in the Certificates table.".format(cert_name))
  
  
+# def get_row_attachment(row, label):
+#     """Build a frappe.sendmail attachment dict from a certificates row."""
+#     if not row.get("attachment"):
+#         frappe.throw("The '{0}' row has no attachment.".format(label))
+ 
+#     file_doc = frappe.get_doc("File", {"file_url": row.attachment})
+#     return {
+#         "fname": file_doc.file_name,
+#         "fcontent": file_doc.get_content(),
+#     }
+ 
+
 def get_row_attachment(row, label):
     """Build a frappe.sendmail attachment dict from a certificates row."""
-    if not row.get("attachment"):
+    file_url = row.get("attachment")
+    if not file_url:
         frappe.throw("The '{0}' row has no attachment.".format(label))
- 
-    file_doc = frappe.get_doc("File", {"file_url": row.attachment})
+
+    # Files stored in S3 by frappe_s3_attachment
+    if "frappe_s3_attachment" in file_url:
+        qs = parse_qs(urlparse(file_url).query)
+        key = (qs.get("key") or [None])[0]
+        if not key:
+            frappe.throw("Could not read the S3 key of the '{0}' attachment.".format(label))
+        fname = (qs.get("file_name") or [None])[0] or key.split("/")[-1]
+
+        from frappe_s3_attachment.controller import S3Operations
+
+        obj = S3Operations().read_file_from_s3(key)
+        return {"fname": fname, "fcontent": obj["Body"].read()}
+
+    # Normal local file
+    file_doc = frappe.get_doc("File", {"file_url": file_url})
     return {
         "fname": file_doc.file_name,
         "fcontent": file_doc.get_content(),
     }
- 
  
 @frappe.whitelist()
 def send_to_operations(docname):
@@ -316,7 +346,7 @@ def send_to_operations(docname):
         frappe.throw("The details were already sent to Operations.")
  
     # ---- Department -> Role -> Recipients ----
-    department = doc.get("department")
+    department = doc.get("operation_departments")
     if not department:
         frappe.throw("Department is not set on this Visa Processing record.")
  

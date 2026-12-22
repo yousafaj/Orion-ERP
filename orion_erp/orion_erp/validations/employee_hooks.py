@@ -24,6 +24,9 @@ REQUIRED_CERTS_DISPLAY = ["Passport"]
 REQUIRED_CERTS_MAP = {c.strip().lower(): c for c in REQUIRED_CERTS_DISPLAY}
 REQUIRED_CERTS_NORMALIZED = set(REQUIRED_CERTS_MAP.keys())
 
+
+
+
 def _normalize(s: str) -> str:
     return (s or "").strip().lower()
 
@@ -33,7 +36,7 @@ def validate_employee(doc, method):
     _validate_leave_policy_for_gender(doc)
     _validate_leave_policy_change(doc)
     sync_existing_certificates(doc)
-    create_air_ticket_entitlement_from_employee(doc)
+    # create_air_ticket_entitlement_from_employee(doc)
 
 def _validate_leave_policy_for_gender(doc):
     gender = getattr(doc, "gender", None)
@@ -201,22 +204,121 @@ def create_air_ticket_entitlement_from_employee(doc, method=None):
                          "Air Ticket Entitlement (Employee.validate)")
 
 
+LEAVE_FULL_ACCESS = {"HR Manager", "HR User", "System Manager"}
+
+LEAVE_USER_COLUMNS = [
+    "owner", "leave_approver", "custom_employee_user_id",
+    "custom_leave_approver_1", "custom_leave_approver_2",
+    "custom_leave_approver_4", "custom_leave_approver_5",
+]
+
+EMPLOYEE_FULL_ACCESS = {"HR Manager", "HR User"}
+
+# Keeps the employee dropdown in link fields open to everyone
+LINK_SEARCH_CMDS = {"frappe.desk.search.search_link"}
 
 
-def get_permission_query_conditions(user=None):
+def leave_query(user=None, doctype=None):
+    """Leave Application list: HR sees all, others see their own or ones they approve."""
     user = user or frappe.session.user
- 
-    if user == "Administrator":
+    if user == "Administrator" or LEAVE_FULL_ACCESS & set(frappe.get_roles(user)):
         return ""
- 
-    if RESTRICTED_ROLE not in frappe.get_roles(user):
+    u = frappe.db.escape(user)
+    t = "`tabLeave Application`"
+    conds = [f"{t}.{c} = {u}" for c in LEAVE_USER_COLUMNS]
+    conds.append(f"{t}.employee in (select name from `tabEmployee` where user_id = {u})")
+    return "(" + " or ".join(conds) + ")"
+
+
+def leave_has_permission(doc, ptype=None, user=None):
+    """Opening a single Leave Application."""
+    user = user or frappe.session.user
+    if ptype == "create" or user == "Administrator" or LEAVE_FULL_ACCESS & set(frappe.get_roles(user)):
+        return True
+    own = frappe.db.get_value("Employee", {"user_id": user}, "name")
+    users = [doc.get(c) for c in LEAVE_USER_COLUMNS if doc.get(c)]
+    return bool(user in users or (own and doc.employee == own))
+
+
+def employee_query(user=None, doctype=None):
+    """Employee list and reports: HR sees all, everyone else only themselves."""
+    user = user or frappe.session.user
+    if user == "Administrator" or EMPLOYEE_FULL_ACCESS & set(frappe.get_roles(user)):
         return ""
- 
-    cmd = (frappe.form_dict or {}).get("cmd")
- 
-    if cmd not in LIST_COMMANDS:
+    if frappe.form_dict.get("cmd") in LINK_SEARCH_CMDS:
         return ""
+    return f"`tabEmployee`.user_id = {frappe.db.escape(user)}"
+
+
+def employee_has_permission(doc, ptype=None, user=None):
+    """Opening a single Employee record."""
+    user = user or frappe.session.user
+    if ptype == "select":
+        return True
+    if user == "Administrator" or EMPLOYEE_FULL_ACCESS & set(frappe.get_roles(user)):
+        return True
+    return doc.user_id == user
+
+
+
+    
+# FULL_ACCESS = {"HR Manager", "HR User", "System Manager"}
+
+# def leave_query(user=None):
+#     user = user or frappe.session.user
+#     if FULL_ACCESS & set(frappe.get_roles(user)):
+#         return ""
+#     u = frappe.db.escape(user)
+#     t = "`tabLeave Application`"
+#     return (f"({t}.owner = {u} or {t}.leave_approver = {u} or "
+#             f"{t}.employee in (select name from `tabEmployee` where user_id = {u}))")
+
+# def leave_has_permission(doc, ptype=None, user=None):
+#     user = user or frappe.session.user
+#     if ptype == "create" or FULL_ACCESS & set(frappe.get_roles(user)):
+#         return True
+#     own = frappe.db.get_value("Employee", {"user_id": user}, "name")
+#     return bool(user in (doc.owner, doc.leave_approver) or (own and doc.employee == own))
  
-    # Show only the Employee record linked to this user
-    return f"`tabEmployee`.`user_id` = {frappe.db.escape(user)}"
- 
+
+def set_links(doc, method=None):
+    # Job Applicant may have been saved in the "source of hiring" field
+    if not doc.job_applicant:
+        source = (doc.get("custom_source_of_the_hiring") or "").strip()
+        if source and frappe.db.exists("Job Applicant", source):
+            doc.job_applicant = source
+
+    if not doc.job_applicant:
+        return
+
+    if not doc.get("custom_job_offer"):
+        doc.custom_job_offer = _latest_record(
+            "Job Offer", "job_applicant", doc.job_applicant)
+
+    if not doc.get("custom_visa_processing"):
+        visa = _latest_record(
+            "Visa Processing", "job_applicant", doc.job_applicant)
+
+        # fallback: Visa Processing linked through the Job Offer
+        if not visa and doc.custom_job_offer:
+            for df in frappe.get_meta("Visa Processing").get_link_fields():
+                if df.options == "Job Offer":
+                    visa = _latest_record(
+                        "Visa Processing", df.fieldname, doc.custom_job_offer)
+                    break
+
+        doc.custom_visa_processing = visa
+
+    # fills the "Fetch From" fields
+    doc._validate_links()
+
+
+def _latest_record(doctype, fieldname, value):
+    names = frappe.get_all(
+        doctype,
+        filters={fieldname: value, "docstatus": ["!=", 2]},
+        order_by="docstatus desc, creation desc",
+        limit=1,
+        pluck="name",
+    )
+    return names[0] if names else None

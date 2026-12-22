@@ -1,91 +1,3 @@
-// // Copyright (c) 2026, osama.ahmed@deliverydevs.com and contributors
-// // For license information, please see license.txt
-
-// frappe.ui.form.on("Pre-Employment Training", {
-// 	refresh(frm) {
-
-//     if (frm.doc.status === "Completed" && !frm.doc.sent_to_hr && !frm.is_new()) {
-
-//     frm.add_custom_button(__('Send to HR'), function() {
-//         frappe.confirm(__('Send the training completion details to all HR users?'), function() {
-//             frappe.call({
-//                 method: 'orion_erp.orion_erp.doctype.pre_employment_training.pre_employment_training.send_to_hr',
-//                 args: { docname: frm.doc.name },
-//                 freeze: true,
-//                 freeze_message: __('Sending...'),
-//                 callback: function(r) {
-//                     if (r.message === 'sent') {
-//                         frappe.show_alert({message: __('Sent to HR'), indicator: 'green'});
-//                         frm.reload_doc();
-//                     }
-//                 }
-//             });
-//         });
-//     }, __('Actions'));
-// }
-
-// 	},
-
-
-// job_applicant(frm) {
-//         // ---- change these names if yours are different (see note below) ----
-//         const VISA_DOCTYPE      = 'Visa Processing';
-//         const VISA_LINK_FIELD   = 'job_applicant';   // field in Visa Processing that links to Job Applicant
-//         const VISA_CHILD_TABLE  = 'certificates';    // Certificates table in Visa Processing
-//         const TARGET_TABLE      = 'documents';       // Documents table in Pre-Employment Training
-
-//         // Visa Processing certificate field  ->  Pre-Employment Training document field
-//         const MAP = {
-//             certification_name: 'name1',   // Certification Name -> Name
-//             date_of_issue:      'issued_date',     // Date of Issue      -> Issued Date
-//             date_of_expiry:     'expiry_date' ,     // Date of Expiry  
-//             attachment :         'attachment'
-//         };
-//         // ---------------------------------------------------------------------
-
-//         frm.clear_table(TARGET_TABLE);
-//         frm.refresh_field(TARGET_TABLE);
-//         if (!frm.doc.job_applicant) return;
-
-//         frappe.call({
-//             method: 'frappe.client.get_list',
-//             args: {
-//                 doctype: VISA_DOCTYPE,
-//                 filters: { [VISA_LINK_FIELD]: frm.doc.job_applicant },
-//                 fields: ['name'],
-//                 order_by: 'modified desc',
-//                 limit_page_length: 1
-//             },
-//             callback(r) {
-//                 if (!r.message || !r.message.length) {
-//                     frappe.show_alert({ message: __('No Visa Processing record found for this applicant'), indicator: 'orange' });
-//                     return;
-//                 }
-//                 frappe.call({
-//                     method: 'frappe.client.get',
-//                     args: { doctype: VISA_DOCTYPE, name: r.message[0].name },
-//                     callback(res) {
-//                         const rows = (res.message && res.message[VISA_CHILD_TABLE]) || [];
-//                         rows.forEach(src => {
-//                             const row = frm.add_child(TARGET_TABLE);
-//                             Object.keys(MAP).forEach(k => { row[MAP[k]] = src[k]; });
-//                         });
-//                         frm.refresh_field(TARGET_TABLE);
-//                         frappe.show_alert({ message: __('{0} certificate(s) fetched', [rows.length]), indicator: 'green' });
-//                     }
-//                 });
-//             }
-//         });
-//     }
-
-// });
-
-
-// // frappe.ui.form.on('Pre-Employment Training', {
-    
-
-
-
 // Copyright (c) 2026, osama.ahmed@deliverydevs.com and contributors
 // For license information, please see license.txt
 
@@ -100,6 +12,9 @@ const MANDATORY_TRAININGS = [
 ];
 
 const TARGET_TABLE = "documents";
+
+// Field on Pre-Employment Training that links to Employee (change if different)
+const EMPLOYEE_FIELD = "employee_id";
 
 // Adds any missing mandatory trainings, keeps rows that already exist
 function ensure_mandatory_rows(frm) {
@@ -119,13 +34,127 @@ function ensure_mandatory_rows(frm) {
 	frm.refresh_field(TARGET_TABLE);
 }
 
+// The Link field to Employee on this form (found automatically, so the field name doesn't matter)
+function get_employee_field(frm) {
+	if (frm.fields_dict[EMPLOYEE_FIELD]) return EMPLOYEE_FIELD;
+	const f = Object.values(frm.fields_dict).find(
+		(f) => f.df.fieldtype === "Link" && f.df.options === "Employee"
+	);
+	return f ? f.df.fieldname : EMPLOYEE_FIELD;
+}
+
+// Finds the Visa Processing record for this form
+async function find_visa_name(frm) {
+	const VISA_DOCTYPE = "Visa Processing";
+	const latest = (filters) => frappe.db.get_list(VISA_DOCTYPE, {
+		filters, fields: ["name"], order_by: "modified desc", limit: 1,
+	});
+
+	// 1. Employee selected on this form -> Employee.custom_visa_processing
+	const employee = frm.doc[get_employee_field(frm)];
+	if (employee) {
+		const r = await frappe.db.get_value("Employee", employee, "custom_visa_processing");
+		if (r.message && r.message.custom_visa_processing) {
+			return r.message.custom_visa_processing;
+		}
+	}
+
+	if (frm.doc.job_applicant) {
+		// 2. Employee created from this Job Applicant
+		const emps = await frappe.db.get_list("Employee", {
+			filters: { job_applicant: frm.doc.job_applicant, custom_visa_processing: ["!=", ""] },
+			fields: ["custom_visa_processing"],
+			order_by: "modified desc",
+			limit: 1,
+		});
+		if (emps.length) return emps[0].custom_visa_processing;
+
+		// 3. Fallback: Visa Processing under the applicant (or another record with the same email)
+		let rows = await latest({ job_applicant: frm.doc.job_applicant });
+		if (rows.length) return rows[0].name;
+
+		const r = await frappe.db.get_value("Job Applicant", frm.doc.job_applicant, "email_id");
+		const email = ((r.message && r.message.email_id) || "").trim();
+		if (email) {
+			const others = await frappe.db.get_list("Job Applicant", {
+				filters: { email_id: email }, fields: ["name"], limit: 20,
+			});
+			const names = others.map((o) => o.name);
+			if (names.length) {
+				rows = await latest({ job_applicant: ["in", names] });
+				if (rows.length) return rows[0].name;
+			}
+		}
+	}
+	return null;
+}
+
+// Runs the fetch and shows any failure instead of failing silently
+async function safe_load(frm) {
+	try {
+		await load_certificates_from_visa(frm);
+	} catch (e) {
+		console.error("Fetch from Visa Processing failed", e);
+		ensure_mandatory_rows(frm);
+		frappe.msgprint({
+			title: __("Fetch from Visa Processing failed"),
+			indicator: "red",
+			message: (e && e.message) || String(e),
+		});
+	}
+}
+
+// Fills the Documents table from the Visa Processing certificates
+async function load_certificates_from_visa(frm) {
+	const emp_field = get_employee_field(frm);
+	console.log("Fetch certificates: employee field =", emp_field,
+		"| employee =", frm.doc[emp_field], "| applicant =", frm.doc.job_applicant);
+	const VISA_CHILD_TABLE = "certificates";
+	const MAP = {
+		certification_name: "name1",
+		date_of_issue: "issued_date",
+		date_of_expiry: "expiry_date",
+		attachment: "attachment",
+	};
+
+	frm.clear_table(TARGET_TABLE);
+
+	if (!frm.doc[emp_field] && !frm.doc.job_applicant) {
+		ensure_mandatory_rows(frm);
+		return;
+	}
+
+	const visa_name = await find_visa_name(frm);
+	console.log("Fetch certificates: Visa Processing found =", visa_name);
+	if (!visa_name) {
+		ensure_mandatory_rows(frm);
+		frappe.show_alert({
+			message: __("No Visa Processing record found for this employee or applicant"),
+			indicator: "orange",
+		}, 7);
+		return;
+	}
+
+	const visa = await frappe.db.get_doc("Visa Processing", visa_name);
+	const rows = visa[VISA_CHILD_TABLE] || [];
+	rows.forEach((src) => {
+		const row = frm.add_child(TARGET_TABLE);
+		Object.keys(MAP).forEach((k) => {
+			row[MAP[k]] = src[k];
+		});
+	});
+	frm.refresh_field(TARGET_TABLE);
+
+	// add whichever of the 7 trainings weren't in the visa certificates
+	ensure_mandatory_rows(frm);
+	frappe.show_alert({
+		message: __("{0} certificate(s) fetched from {1}", [rows.length, visa_name]),
+		indicator: "green",
+	});
+}
+
 frappe.ui.form.on("Pre-Employment Training", {
 	refresh(frm) {
-
-
-		
-
-
 		// show Attachment as a required column in the grid
 		frm.fields_dict[TARGET_TABLE].grid.toggle_reqd("attachment", true);
 
@@ -133,6 +162,9 @@ frappe.ui.form.on("Pre-Employment Training", {
 		if (frm.is_new()) {
 			ensure_mandatory_rows(frm);
 		}
+
+		// manual fetch, also useful to see the result of the lookup
+		frm.add_custom_button(__("Fetch from Visa Processing"), () => safe_load(frm));
 
 		if (frm.doc.status === "Completed" && !frm.doc.sent_to_hr && !frm.is_new()) {
 			frm.add_custom_button(
@@ -156,8 +188,6 @@ frappe.ui.form.on("Pre-Employment Training", {
 				__("Actions")
 			);
 		}
-
-
 
 		if (frm.is_new()) return;
 
@@ -183,14 +213,6 @@ frappe.ui.form.on("Pre-Employment Training", {
 					"blue"
 				);
 			});
-
-
-
-
-
-
-
-
 	},
 
 	// stop users deleting the mandatory rows
@@ -202,62 +224,10 @@ frappe.ui.form.on("Pre-Employment Training", {
 	},
 
 	job_applicant(frm) {
-		const VISA_DOCTYPE = "Visa Processing";
-		const VISA_LINK_FIELD = "job_applicant";
-		const VISA_CHILD_TABLE = "certificates";
+		return safe_load(frm);
+	},
 
-		const MAP = {
-			certification_name: "name1",
-			date_of_issue: "issued_date",
-			date_of_expiry: "expiry_date",
-			attachment: "attachment",
-		};
-
-		frm.clear_table(TARGET_TABLE);
-
-		if (!frm.doc.job_applicant) {
-			ensure_mandatory_rows(frm);
-			return;
-		}
-
-		frappe.call({
-			method: "frappe.client.get_list",
-			args: {
-				doctype: VISA_DOCTYPE,
-				filters: { [VISA_LINK_FIELD]: frm.doc.job_applicant },
-				fields: ["name"],
-				order_by: "modified desc",
-				limit_page_length: 1,
-			},
-			callback(r) {
-				if (!r.message || !r.message.length) {
-					ensure_mandatory_rows(frm);
-					frappe.show_alert({
-						message: __("No Visa Processing record found for this applicant"),
-						indicator: "orange",
-					});
-					return;
-				}
-				frappe.call({
-					method: "frappe.client.get",
-					args: { doctype: VISA_DOCTYPE, name: r.message[0].name },
-					callback(res) {
-						const rows = (res.message && res.message[VISA_CHILD_TABLE]) || [];
-						rows.forEach((src) => {
-							const row = frm.add_child(TARGET_TABLE);
-							Object.keys(MAP).forEach((k) => {
-								row[MAP[k]] = src[k];
-							});
-						});
-						// add whichever of the 7 trainings weren't in the visa certificates
-						ensure_mandatory_rows(frm);
-						frappe.show_alert({
-							message: __("{0} certificate(s) fetched", [rows.length]),
-							indicator: "green",
-						});
-					},
-				});
-			},
-		});
+	[EMPLOYEE_FIELD](frm) {
+		return safe_load(frm);
 	},
 });
