@@ -57,6 +57,9 @@
   "certificates",
   "confidential_certificates_section",
   "table_euhb",
+  "section_break_qzqw",
+  "expense_table",
+  "total_expense",
   "section_break_swcb",
   "job_offer_terms",
   "section_break_gzxb",
@@ -376,12 +379,28 @@
    "fieldtype": "Select",
    "label": "Operation Departments",
    "options": "Rental Onshore\nRental Offshore\nTankering\nSolid Waste\nPest Control"
+  },
+  {
+   "fieldname": "section_break_qzqw",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "expense_table",
+   "fieldtype": "Table",
+   "label": "Expense Table",
+   "options": "Certificate Amount"
+  },
+  {
+   "fieldname": "total_expense",
+   "fieldtype": "Currency",
+   "label": "Total Expense",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-21 12:35:16.828956",
+ "modified": "2026-12-22 14:30:54.544066",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Visa Processing",

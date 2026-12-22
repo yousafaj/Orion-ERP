@@ -314,6 +314,62 @@ frappe.ui.form.on("Visa Processing", {
             }, __('Actions'));
 
         }
-    }
+    },
 
+
+
+        // Recalculate whenever the form loads, a row is added or removed, and just before saving
+    expense_table_add(frm) {
+        calculate_total_expense(frm);
+    },
+    expense_table_remove(frm) {
+        calculate_total_expense(frm);
+    },
+    validate(frm) {
+        calculate_total_expense(frm);
+    },
 });
+
+// IMPORTANT: this name must be exactly the child doctype of the Expense Table field
+frappe.ui.form.on("Visa Expense", {
+    amount(frm) {
+        calculate_total_expense(frm);
+    },
+    expense_table_remove(frm) {
+        calculate_total_expense(frm);
+    },
+});
+
+function calculate_total_expense(frm) {
+    let total = 0;
+    (frm.doc.expense_table || []).forEach((row) => {
+        total += flt(row.amount);
+    });
+    if (flt(frm.doc.total_expense) !== total) {
+        frm.set_value("total_expense", total);
+    }
+}
+
+//     expense_table_remove(frm) {
+//         calculate_total_expense(frm);
+//     },
+
+
+// });
+
+
+// frappe.ui.form.on("Visa Expense", {
+//     amount(frm) {
+//         calculate_total_expense(frm);
+//     },
+// });
+
+// function calculate_total_expense(frm) {
+//     let total = 0;
+//     (frm.doc.expense_table || []).forEach((row) => {
+//         total += flt(row.amount);
+//     });
+//     if (flt(frm.doc.total_expense) !== total) {
+//         frm.set_value("total_expense", total);
+//     }
+// }

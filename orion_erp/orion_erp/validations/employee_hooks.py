@@ -36,7 +36,7 @@ def validate_employee(doc, method):
     _validate_leave_policy_for_gender(doc)
     _validate_leave_policy_change(doc)
     sync_existing_certificates(doc)
-    # create_air_ticket_entitlement_from_employee(doc)
+    create_air_ticket_entitlement_from_employee(doc)
 
 def _validate_leave_policy_for_gender(doc):
     gender = getattr(doc, "gender", None)

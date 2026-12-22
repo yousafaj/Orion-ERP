@@ -730,6 +730,7 @@ frappe.ui.form.on('Employee', {
         }
     },
 
+    
     final_confirmation_date(frm) {
         calculate_probation(frm);
     },
@@ -758,6 +759,10 @@ frappe.ui.form.on('Employee', {
     },
 
     refresh: function(frm) {
+
+
+        
+
 
         const hide_for = [
             "elizabeth@oriongroup.ae",
@@ -796,12 +801,22 @@ frappe.ui.form.on('Employee', {
                 .attr('readonly', true);
         }, 500);
 
-        frm.set_query('custom_salary_structure', function() {
+        // frm.set_query('custom_salary_structure', function() {
+        //     return {
+        //         filters: {
+        //             company: frm.doc.company,
+        //             custom_designation: frm.doc.designation,
+        //             docstatus: 1
+        //         }
+        //     };
+        // });
+
+                frm.set_query('custom_salary_structure', function() {
             return {
                 filters: {
                     company: frm.doc.company,
-                    custom_designation: frm.doc.designation,
-                    docstatus: 1
+                    docstatus: 1,
+                    is_active: 'Yes'
                 }
             };
         });

@@ -18,6 +18,7 @@ class VisaProcessing(Document):
         from frappe.types import DF
         from hrms.hr.doctype.job_offer_term.job_offer_term import JobOfferTerm
         from orion_erp.orion_erp.doctype.additional_allowances.additional_allowances import AdditionalAllowances
+        from orion_erp.orion_erp.doctype.certificate_amount.certificate_amount import CertificateAmount
         from orion_erp.orion_erp.doctype.confidental_certificates.confidental_certificates import ConfidentalCertificates
         from orion_erp.orion_erp.doctype.employee_cdt.employee_cdt import Employeecdt
 
@@ -32,6 +33,7 @@ class VisaProcessing(Document):
         date_of_selection: DF.Date | None
         department: DF.Link | None
         documents: DF.Literal["", "Received", "Not Received"]
+        expense_table: DF.Table[CertificateAmount]
         job_applicant: DF.Link
         job_offer_terms: DF.Table[JobOfferTerm]
         job_trade: DF.Literal["", "HEAVY BUS DRIVER", "LIGHT VEHICLE DRIVER"]
@@ -59,6 +61,7 @@ class VisaProcessing(Document):
         table_euhb: DF.Table[ConfidentalCertificates]
         temporary_work_permit_applied: DF.Literal["", "Yes", "No"]
         temporary_work_permit_expiry: DF.Literal["6 months", "1 year", "2 year"]
+        total_expense: DF.Currency
         training_card: DF.Literal["", "Yes", "No", "Pending"]
         visa_application: DF.Literal["", "Yes", "No", "Rejected"]
         visa_cancelled_date: DF.Date | None
