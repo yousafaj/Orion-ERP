@@ -32,7 +32,7 @@ def _normalize(s: str) -> str:
 
 
 def validate_employee(doc, method):
-    _validate_required_certificates(doc)
+    # _validate_required_certificates(doc)
     _validate_leave_policy_for_gender(doc)
     _validate_leave_policy_change(doc)
     sync_existing_certificates(doc)

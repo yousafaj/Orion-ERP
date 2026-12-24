@@ -301,7 +301,7 @@
    "name": "Job Offer-custom_air_ticket_entitlement_duration",
    "no_copy": 0,
    "non_negative": 0,
-   "options": "12\n14",
+   "options": "12\n24",
    "owner": "Administrator",
    "permlevel": 0,
    "placeholder": null,
