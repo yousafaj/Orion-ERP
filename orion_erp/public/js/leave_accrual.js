@@ -1,6 +1,26 @@
 frappe.ui.form.on("Leave Application", {
     // refresh: load_accrual,
     refresh(frm) {
+
+        hide_leave_balance_rows(frm);
+
+        // The table is rebuilt when the employee or dates change, so hide again after each rebuild
+        if (!frm.__leave_balance_observer) {
+            let timer;
+            frm.__leave_balance_observer = new MutationObserver(() => {
+                clearTimeout(timer);
+                timer = setTimeout(() => hide_leave_balance_rows(frm), 50);
+            });
+            frm.__leave_balance_observer.observe($(frm.page.wrapper)[0], {
+                childList: true,
+                subtree: true,
+            });
+        }
+
+
+
+
+
         add_recall_button(frm);
         load_accrual(frm);
     },
@@ -9,6 +29,28 @@ frappe.ui.form.on("Leave Application", {
     from_date: load_accrual,
     onload_post_render: load_accrual,
 });
+
+
+const HIDE_IN_LEAVE_BALANCE = /bereavement|paternity|maternity/i;
+
+function hide_leave_balance_rows(frm) {
+    $(frm.page.wrapper)
+        .find("table")
+        .filter(function () {
+            // The balance table is the one that has an "Available Leaves" column
+            return $(this).text().includes("Available Leaves");
+        })
+        .find("tr")
+        .each(function () {
+            const first_cell = $(this).find("td:first");
+            if (!first_cell.length) return;   // skip the header row
+
+            if (HIDE_IN_LEAVE_BALANCE.test(first_cell.text().trim())) {
+                $(this).hide();
+            }
+        });
+}
+
 
 
 

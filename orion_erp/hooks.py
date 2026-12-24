@@ -456,7 +456,9 @@ scheduler_events = {
         "orion_erp.orion_erp.doctype.visa_processing.visa_processing.send_icp_fine_notifications",
         "orion_erp.orion_erp.doctype.visa_processing.visa_processing.send_medical_insurance_fine_notifications",
         "orion_erp.orion_erp.doctype.visa_processing.visa_processing.send_visa_one_month_notifications",
-        "orion_erp.orion_erp.validations.fleet_oprations.send_expiry_alerts"
+        "orion_erp.orion_erp.validations.fleet_oprations.send_expiry_alerts",
+        "orion_erp.orion_erp.doctype.visa_processing.visa_processing.send_certificate_expiry_notifications",
+
 
 
 

@@ -15,6 +15,7 @@ class CertificateAmount(Document):
 		from frappe.types import DF
 
 		amount: DF.Float
+		attachments: DF.Attach | None
 		name1: DF.Data | None
 		parent: DF.Data
 		parentfield: DF.Data

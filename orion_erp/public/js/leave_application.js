@@ -43,6 +43,7 @@ function get_approval_flow(doc) {
     return APPROVAL_FLOW;
 }
 
+
 let _cached_override_roles = null;
 let _cached_override_check = null;
 
@@ -227,10 +228,11 @@ frappe.ui.form.on("Leave Application", {
     total_leave_days(frm) {
         set_leave_balance_after(frm);
     },
+
+
+    // Leave types that should not appear in the "Allocated Leaves" table
+
     refresh(frm) {
-
-
-
         add_recall_button(frm);
 
         handle_cancel_button(frm);

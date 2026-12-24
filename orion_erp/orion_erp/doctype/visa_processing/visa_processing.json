@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "VISA-.YYYY.-.#####",
+ "autoname": "field:candidate_name",
  "creation": "2026-11-03 08:36:23.792319",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -34,6 +34,7 @@
   "documents",
   "section_break_whpn",
   "visa_cancelled_date",
+  "icp_fine_start_date",
   "change_status_approval",
   "change_status_approval_date",
   "current_passport_location",
@@ -83,8 +84,8 @@
   {
    "fieldname": "job_trade",
    "fieldtype": "Select",
-   "label": "Job Trade",
-   "options": "\nHEAVY BUS DRIVER\nLIGHT VEHICLE DRIVER"
+   "label": "Occupation",
+   "options": "\nHEAVY BUS DRIVER\nLIGHT VEHICLE DRIVER\nHEAVY TRUCK DRIVER\nCLEANER\nMECHANIC"
   },
   {
    "fieldname": "nationality",
@@ -172,7 +173,7 @@
   {
    "fieldname": "medical_insurance",
    "fieldtype": "Select",
-   "label": "Medical Insurance ",
+   "label": "Medical Insurance Issuance Date",
    "options": "\nYes\nNo"
   },
   {
@@ -203,7 +204,8 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Candidate Name",
-   "reqd": 1
+   "reqd": 1,
+   "unique": 1
   },
   {
    "fieldname": "job_applicant",
@@ -395,16 +397,21 @@
    "fieldtype": "Currency",
    "label": "Total Expense",
    "read_only": 1
+  },
+  {
+   "fieldname": "icp_fine_start_date",
+   "fieldtype": "Date",
+   "label": "ICP Fine Start Date"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-22 14:30:54.544066",
+ "modified": "2026-12-23 09:29:56.406958",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Visa Processing",
- "naming_rule": "Expression",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
