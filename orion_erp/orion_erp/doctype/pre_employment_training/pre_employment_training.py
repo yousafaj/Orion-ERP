@@ -131,4 +131,40 @@ def send_to_hr(docname):
 	doc.add_comment("Info", "Training completed mail sent to HR ({0} users)".format(len(recipients)))
 	return "sent"
 
+@frappe.whitelist()
+def get_employee_details(employee):
+    # access is based on this form, not on Employee
+    frappe.has_permission("Pre-Employment Training", "write", throw=True)
 
+    emp = frappe.get_doc("Employee", employee)
+    applicant_id = emp.job_applicant or emp.get("custom_source_of_the_hiring")
+    applicant = frappe._dict()
+    if applicant_id and frappe.db.exists("Job Applicant", applicant_id):
+        applicant = frappe.get_doc("Job Applicant", applicant_id)
+
+    visa_name = emp.get("custom_visa_processing")
+    if not visa_name and applicant:
+        visa_name = frappe.db.get_value("Visa Processing", {"job_applicant": applicant.name})
+    visa = frappe.get_doc("Visa Processing", visa_name) if visa_name else None
+
+    certificates = (visa and visa.get("certificates")) or emp.get("custom_certificates") or []
+
+    return {
+        "fields": {
+            "job_applicant": applicant.name,
+            "job_applicant_name": applicant.get("applicant_name") or emp.employee_name,
+            "phone_number": applicant.get("phone_number") or emp.cell_number,
+            "designation": emp.designation or applicant.get("designation"),
+            "country": applicant.get("country"),
+            "company": emp.company,
+        },
+        "certificates": [
+            {
+                "name1": c.certification_name,
+                "issued_date": c.date_of_issue,
+                "expiry_date": c.date_of_expiry,
+                "attachment": c.attachment,
+            }
+            for c in certificates
+        ],
+    }

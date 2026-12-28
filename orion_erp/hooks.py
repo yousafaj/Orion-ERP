@@ -60,6 +60,7 @@ doctype_js = {
     "Payroll Entry": "public/js/payroll_entry.js",
     "Leave Application": "public/js/leave_accrual.js",
     "Interview": "public/js/interview.js",
+    "Purchase Order": "public/js/purchase_order.js",
 
     }
 
@@ -336,6 +337,8 @@ doc_events = {
     },
     "Employee": {
         "validate": ["orion_erp.orion_erp.validations.employee_hooks.validate_employee",
+                    "orion_erp.orion_erp.validations.employee_hooks.validate_date_of_joining",
+
                     "orion_erp.orion_erp.services.employee.validate_allowance_amounts",
                     "orion_erp.orion_erp.services.employee.validate_doj_readonly",
                     "orion_erp.orion_erp.validations.employee_hooks.set_links"],

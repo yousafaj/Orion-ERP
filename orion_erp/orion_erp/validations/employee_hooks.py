@@ -1,11 +1,13 @@
 import frappe
 from frappe import _
-
+from frappe.utils import getdate
 
 RESTRICTED_ROLE = "Own Employee Only"
 
 # Only these requests are restricted. Link dropdown search, fetch-from and
 # form loads are not in this list, so they keep working for every employee.
+
+
 LIST_COMMANDS = {
     "frappe.desk.reportview.get",
     "frappe.desk.reportview.get_list",
@@ -32,7 +34,7 @@ def _normalize(s: str) -> str:
 
 
 def validate_employee(doc, method):
-    # _validate_required_certificates(doc)
+    _validate_required_certificates(doc)
     _validate_leave_policy_for_gender(doc)
     _validate_leave_policy_change(doc)
     sync_existing_certificates(doc)
@@ -322,3 +324,33 @@ def _latest_record(doctype, fieldname, value):
         pluck="name",
     )
     return names[0] if names else None
+
+
+
+ALLOWED_ROLE = "HR Manager"
+
+
+def has_salary_slip(employee):
+    # draft or submitted; cancelled slips don't count
+    return bool(frappe.db.exists("Salary Slip", {
+        "employee": employee, "docstatus": ["<", 2]}))
+
+
+def validate_date_of_joining(doc, method=None):
+    old = doc.get_doc_before_save()
+    if not old or not old.date_of_joining:
+        return
+    if (doc.date_of_joining
+            and getdate(old.date_of_joining) == getdate(doc.date_of_joining)):
+        return
+
+    if has_salary_slip(doc.name):
+        frappe.throw(_("Date of Joining cannot be changed because a Salary Slip exists."))
+    if ALLOWED_ROLE not in frappe.get_roles():
+        frappe.throw(_("Only {0} can change Date of Joining.").format(ALLOWED_ROLE))
+
+
+@frappe.whitelist()
+def can_edit_date_of_joining(employee):
+    frappe.has_permission("Employee", "read", employee, throw=True)
+    return ALLOWED_ROLE in frappe.get_roles() and not has_salary_slip(employee)

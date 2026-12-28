@@ -44,50 +44,50 @@ function get_employee_field(frm) {
 }
 
 // Finds the Visa Processing record for this form
-async function find_visa_name(frm) {
-	const VISA_DOCTYPE = "Visa Processing";
-	const latest = (filters) => frappe.db.get_list(VISA_DOCTYPE, {
-		filters, fields: ["name"], order_by: "modified desc", limit: 1,
-	});
+// async function find_visa_name(frm) {
+// 	const VISA_DOCTYPE = "Visa Processing";
+// 	const latest = (filters) => frappe.db.get_list(VISA_DOCTYPE, {
+// 		filters, fields: ["name"], order_by: "modified desc", limit: 1,
+// 	});
 
-	// 1. Employee selected on this form -> Employee.custom_visa_processing
-	const employee = frm.doc[get_employee_field(frm)];
-	if (employee) {
-		const r = await frappe.db.get_value("Employee", employee, "custom_visa_processing");
-		if (r.message && r.message.custom_visa_processing) {
-			return r.message.custom_visa_processing;
-		}
-	}
+// 	// 1. Employee selected on this form -> Employee.custom_visa_processing
+// 	const employee = frm.doc[get_employee_field(frm)];
+// 	if (employee) {
+// 		const r = await frappe.db.get_value("Employee", employee, "custom_visa_processing");
+// 		if (r.message && r.message.custom_visa_processing) {
+// 			return r.message.custom_visa_processing;
+// 		}
+// 	}
 
-	if (frm.doc.job_applicant) {
-		// 2. Employee created from this Job Applicant
-		const emps = await frappe.db.get_list("Employee", {
-			filters: { job_applicant: frm.doc.job_applicant, custom_visa_processing: ["!=", ""] },
-			fields: ["custom_visa_processing"],
-			order_by: "modified desc",
-			limit: 1,
-		});
-		if (emps.length) return emps[0].custom_visa_processing;
+// 	if (frm.doc.job_applicant) {
+// 		// 2. Employee created from this Job Applicant
+// 		const emps = await frappe.db.get_list("Employee", {
+// 			filters: { job_applicant: frm.doc.job_applicant, custom_visa_processing: ["!=", ""] },
+// 			fields: ["custom_visa_processing"],
+// 			order_by: "modified desc",
+// 			limit: 1,
+// 		});
+// 		if (emps.length) return emps[0].custom_visa_processing;
 
-		// 3. Fallback: Visa Processing under the applicant (or another record with the same email)
-		let rows = await latest({ job_applicant: frm.doc.job_applicant });
-		if (rows.length) return rows[0].name;
+// 		// 3. Fallback: Visa Processing under the applicant (or another record with the same email)
+// 		let rows = await latest({ job_applicant: frm.doc.job_applicant });
+// 		if (rows.length) return rows[0].name;
 
-		const r = await frappe.db.get_value("Job Applicant", frm.doc.job_applicant, "email_id");
-		const email = ((r.message && r.message.email_id) || "").trim();
-		if (email) {
-			const others = await frappe.db.get_list("Job Applicant", {
-				filters: { email_id: email }, fields: ["name"], limit: 20,
-			});
-			const names = others.map((o) => o.name);
-			if (names.length) {
-				rows = await latest({ job_applicant: ["in", names] });
-				if (rows.length) return rows[0].name;
-			}
-		}
-	}
-	return null;
-}
+// 		const r = await frappe.db.get_value("Job Applicant", frm.doc.job_applicant, "email_id");
+// 		const email = ((r.message && r.message.email_id) || "").trim();
+// 		if (email) {
+// 			const others = await frappe.db.get_list("Job Applicant", {
+// 				filters: { email_id: email }, fields: ["name"], limit: 20,
+// 			});
+// 			const names = others.map((o) => o.name);
+// 			if (names.length) {
+// 				rows = await latest({ job_applicant: ["in", names] });
+// 				if (rows.length) return rows[0].name;
+// 			}
+// 		}
+// 	}
+// 	return null;
+// }
 
 // Runs the fetch and shows any failure instead of failing silently
 async function safe_load(frm) {
@@ -104,54 +104,136 @@ async function safe_load(frm) {
 	}
 }
 
-// Fills the Documents table from the Visa Processing certificates
 async function load_certificates_from_visa(frm) {
-	const emp_field = get_employee_field(frm);
-	console.log("Fetch certificates: employee field =", emp_field,
-		"| employee =", frm.doc[emp_field], "| applicant =", frm.doc.job_applicant);
-	const VISA_CHILD_TABLE = "certificates";
-	const MAP = {
-		certification_name: "name1",
-		date_of_issue: "issued_date",
-		date_of_expiry: "expiry_date",
-		attachment: "attachment",
-	};
-
+	const employee = frm.doc[get_employee_field(frm)];
 	frm.clear_table(TARGET_TABLE);
 
-	if (!frm.doc[emp_field] && !frm.doc.job_applicant) {
+	if (!employee) {
 		ensure_mandatory_rows(frm);
 		return;
 	}
 
-	const visa_name = await find_visa_name(frm);
-	console.log("Fetch certificates: Visa Processing found =", visa_name);
-	if (!visa_name) {
-		ensure_mandatory_rows(frm);
-		frappe.show_alert({
-			message: __("No Visa Processing record found for this employee or applicant"),
-			indicator: "orange",
-		}, 7);
-		return;
-	}
-
-	const visa = await frappe.db.get_doc("Visa Processing", visa_name);
-	const rows = visa[VISA_CHILD_TABLE] || [];
-	rows.forEach((src) => {
-		const row = frm.add_child(TARGET_TABLE);
-		Object.keys(MAP).forEach((k) => {
-			row[MAP[k]] = src[k];
-		});
+	const r = await frappe.call({
+		method: "orion_erp.orion_erp.doctype.pre_employment_training.pre_employment_training.get_employee_details",
+		args: { employee },
 	});
-	frm.refresh_field(TARGET_TABLE);
 
-	// add whichever of the 7 trainings weren't in the visa certificates
+	for (const [field, value] of Object.entries(r.message.fields)) {
+		if (value) await frm.set_value(field, value);
+	}
+	r.message.certificates.forEach((row) => frm.add_child(TARGET_TABLE, row));
 	ensure_mandatory_rows(frm);
-	frappe.show_alert({
-		message: __("{0} certificate(s) fetched from {1}", [rows.length, visa_name]),
-		indicator: "green",
-	});
 }
+
+// async function find_visa_name(frm, emp) {
+// 	if (emp.custom_visa_processing) return emp.custom_visa_processing;
+
+// 	const applicant = emp.job_applicant || frm.doc.job_applicant || emp.custom_source_of_the_hiring;
+// 	if (!applicant) return null;
+
+// 	const latest = (filters) => frappe.db.get_list("Visa Processing", {
+// 		filters, fields: ["name"], order_by: "modified desc", limit: 1,
+// 	});
+
+// 	let rows = await latest({ job_applicant: applicant });
+// 	if (rows.length) return rows[0].name;
+
+// 	// another applicant record with the same email
+// 	const r = await frappe.db.get_value("Job Applicant", applicant, "email_id");
+// 	const email = ((r.message && r.message.email_id) || "").trim();
+// 	if (!email) return null;
+
+// 	const others = await frappe.db.get_list("Job Applicant", {
+// 		filters: { email_id: email }, fields: ["name"], limit: 20,
+// 	});
+// 	if (!others.length) return null;
+
+// 	rows = await latest({ job_applicant: ["in", others.map((o) => o.name)] });
+// 	return rows.length ? rows[0].name : null;
+// }
+
+// async function load_certificates_from_visa(frm) {
+// 	const employee = frm.doc[get_employee_field(frm)];
+// 	frm.clear_table(TARGET_TABLE);
+
+// 	if (!employee) {
+// 		ensure_mandatory_rows(frm);
+// 		return;
+// 	}
+
+// 	// const emp = await frappe.db.get_doc("Employee", employee);
+// 	// const visa_name = await find_visa_name(frm, emp);
+// 	const visa = visa_name ? await frappe.db.get_doc("Visa Processing", visa_name) : {};
+
+// 	const from_visa = (visa.certificates || []).length > 0;
+// 	const rows = (from_visa ? visa.certificates : emp.custom_certificates) || [];
+
+// 	rows.forEach((src) => {
+// 		frm.add_child(TARGET_TABLE, {
+// 			name1: src.certification_name,
+// 			issued_date: src.date_of_issue,
+// 			expiry_date: src.date_of_expiry,
+// 			attachment: src.attachment,
+// 		});
+// 	});
+// 	ensure_mandatory_rows(frm);
+
+// 	frappe.show_alert({
+// 		message: rows.length
+// 			? __("{0} certificate(s) fetched from {1}", [rows.length, from_visa ? visa_name : employee])
+// 			: __("No certificates found on Visa Processing or Employee"),
+// 		indicator: rows.length ? "green" : "orange",
+// 	}, 7);
+// }
+
+// Fills the Documents table from the Visa Processing certificates
+// async function load_certificates_from_visa(frm) {
+// 	const emp_field = get_employee_field(frm);
+// 	console.log("Fetch certificates: employee field =", emp_field,
+// 		"| employee =", frm.doc[emp_field], "| applicant =", frm.doc.job_applicant);
+// 	const VISA_CHILD_TABLE = "certificates";
+// 	const MAP = {
+// 		certification_name: "name1",
+// 		date_of_issue: "issued_date",
+// 		date_of_expiry: "expiry_date",
+// 		attachment: "attachment",
+// 	};
+
+// 	frm.clear_table(TARGET_TABLE);
+
+// 	if (!frm.doc[emp_field] && !frm.doc.job_applicant) {
+// 		ensure_mandatory_rows(frm);
+// 		return;
+// 	}
+
+// 	const visa_name = await find_visa_name(frm);
+// 	console.log("Fetch certificates: Visa Processing found =", visa_name);
+// 	if (!visa_name) {
+// 		ensure_mandatory_rows(frm);
+// 		frappe.show_alert({
+// 			message: __("No Visa Processing record found for this employee or applicant"),
+// 			indicator: "orange",
+// 		}, 7);
+// 		return;
+// 	}
+
+// 	const visa = await frappe.db.get_doc("Visa Processing", visa_name);
+// 	const rows = visa[VISA_CHILD_TABLE] || [];
+// 	rows.forEach((src) => {
+// 		const row = frm.add_child(TARGET_TABLE);
+// 		Object.keys(MAP).forEach((k) => {
+// 			row[MAP[k]] = src[k];
+// 		});
+// 	});
+// 	frm.refresh_field(TARGET_TABLE);
+
+// 	// add whichever of the 7 trainings weren't in the visa certificates
+// 	ensure_mandatory_rows(frm);
+// 	frappe.show_alert({
+// 		message: __("{0} certificate(s) fetched from {1}", [rows.length, visa_name]),
+// 		indicator: "green",
+// 	});
+// }
 
 frappe.ui.form.on("Pre-Employment Training", {
 	refresh(frm) {
@@ -223,9 +305,9 @@ frappe.ui.form.on("Pre-Employment Training", {
 		}
 	},
 
-	job_applicant(frm) {
-		return safe_load(frm);
-	},
+	// job_applicant(frm) {
+	// 	return safe_load(frm);
+	// },
 
 	[EMPLOYEE_FIELD](frm) {
 		return safe_load(frm);

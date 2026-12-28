@@ -121,6 +121,23 @@ frappe.ui.form.on('Employee', {
     refresh: function(frm) {
 
 
+        if (frm.is_new()) {
+            frm.set_df_property('date_of_joining', 'read_only', 0);
+            return;
+        }
+
+        // /home/jomol-john/erpnext-v15-staging/apps/orion_erp/orion_erp/orion_erp/validations/employee_hooks.py
+        frm.set_df_property('date_of_joining', 'read_only', 1);
+        frappe.call({
+            method: 'orion_erp.orion_erp.validations.employee_hooks.can_edit_date_of_joining',
+            args: { employee: frm.doc.name },
+            callback(r) {
+                frm.set_df_property('date_of_joining', 'read_only', r.message ? 0 : 1);
+            }
+        });
+
+
+
         
 
 
@@ -198,25 +215,47 @@ frappe.ui.form.on('Employee', {
             toggle_salary_structure(frm);
         });
 
-        if (!frm.is_new()) {
-            frappe.call({
-                method: "orion_erp.orion_erp.doctype.employee.can_edit_doj",
-                args: { employee_name: frm.doc.name },
-                callback: function(r) {
-                    let result = r.message || {};
-                    is_hr_manager = result.allowed === true;
-                    frm.set_df_property('date_of_joining', 'read_only', is_hr_manager ? 0 : 1);
-                    original_doj = frm.doc.date_of_joining;
+        // if (!frm.is_new()) {
+        //     frappe.call({
+        //         method: "orion_erp.orion_erp.doctype.employee.can_edit_doj",
+        //         args: { employee_name: frm.doc.name },
+        //         callback: function(r) {
+        //             let result = r.message || {};
+        //             is_hr_manager = result.allowed === true;
+        //             frm.set_df_property('date_of_joining', 'read_only', is_hr_manager ? 0 : 1);
+        //             original_doj = frm.doc.date_of_joining;
 
-                    if (!is_hr_manager && result.reason === "expired") {
-                        frm.set_df_property('date_of_joining', 'description',
-                            __('DOJ edit period expired on {0}. Only Administrator can change.', [result.expiry_date]));
-                    } else if (is_hr_manager) {
-                        frm.set_df_property('date_of_joining', 'description', '');
-                    }
-                }
-            });
-        }
+        //             if (!is_hr_manager && result.reason === "expired") {
+        //                 frm.set_df_property('date_of_joining', 'description',
+        //                     __('DOJ edit period expired on {0}. Only Administrator can change.', [result.expiry_date]));
+        //             } else if (is_hr_manager) {
+        //                 frm.set_df_property('date_of_joining', 'description', '');
+        //             }
+        //         }
+        //     });
+        // }
+
+        if (!frm.is_new()) {
+    Promise.all([
+        frappe.call({
+            method: "orion_erp.orion_erp.validations.employee_hooks.can_edit_date_of_joining",
+            args: { employee: frm.doc.name }
+        }),
+        frappe.call({
+            method: "orion_erp.orion_erp.doctype.employee.can_edit_doj",
+            args: { employee_name: frm.doc.name }
+        })
+    ]).then(([role_check, period_check]) => {
+        const result = period_check.message || {};
+        is_hr_manager = !!role_check.message && result.allowed === true;
+        original_doj = frm.doc.date_of_joining;
+        frm.set_df_property('date_of_joining', 'read_only', is_hr_manager ? 0 : 1);
+        frm.set_df_property('date_of_joining', 'description',
+            result.reason === "expired"
+                ? __('DOJ edit period expired on {0}. Only Administrator can change.', [result.expiry_date])
+                : '');
+    });
+}
     },
 
     custom_salary_structure: function(frm) {
