@@ -245,6 +245,7 @@ override_doctype_class = {
     # "Leave Application": "orion_erp.orion_erp.overrides.leave_application.OrionLeaveApplication",
 	"Web Form": "orion_erp.orion_erp.overrides.web_form.CustomWebForm",
 	"Bank Statement Import": "orion_erp.orion_erp.overrides.bank_statement_import.CustomBankStatementImport",
+    "Material Request": "orion_erp.orion_erp.overrides.material_request.CustomMaterialRequest"
 }
 # Document Events
 # ---------------
@@ -488,6 +489,7 @@ scheduler_events = {
 # Overriding Methods
 # ------------------------------
 override_whitelisted_methods = {
+    "frappe_s3_attachment.controller.generate_file": "orion_erp.orion_erp.overrides.access_s3.generate_file",
 	"frappe.desk.form.save.savedocs": "orion_erp.orion_erp.override.save.savedocs",
 	"frappe.core.page.permission_manager.permission_manager.get_roles_and_doctypes": "orion_erp.orion_erp.override.permission_manager.get_roles_and_doctypes",
 	"frappe.core.page.permission_manager.permission_manager.get_permissions": "orion_erp.orion_erp.override.permission_manager.get_permissions",
