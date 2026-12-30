@@ -216,26 +216,57 @@ class VisaProcessing(Document):
 
 NOTIFY_USER = ["HR Manager", "HR User"]
 
-def get_hr_emails():
-	users = frappe.get_all(
-		"Has Role",
-		filters={"role": ["in", NOTIFY_USER], "parenttype": "User"},
-		pluck="parent",
-	)
-	if not users:
-		return []
+# def get_hr_emails():
+# 	# users = frappe.get_all(
+# 	# 	"Has Role",
+# 	# 	filters={"role": ["in", NOTIFY_USER], "parenttype": "User"},
+# 	# 	pluck="parent",
+# 	# )
+# 	# if not users:
+# 	# 	return []
 
-	emails = frappe.get_all(
-		"User",
-		filters={
-			"name": ["in", list(set(users))],
-			"enabled": 1,
-			"user_type": "System User",
-			"email": ["is", "set"],
-		},
-		pluck="email",
-	)
-	return list(set(emails))
+#     users = frappe.get_all(
+# 		"Has Role",
+# 		filters={"role": ["in", NOTIFY_USER], "parenttype": "User"},
+# 		pluck="parent",
+# 	)
+# 	users = [u for u in users if u not in ("Administrator", "Guest")]  # add this
+# 	if not users:
+# 		return []
+
+# 	emails = frappe.get_all(
+# 		"User",
+# 		filters={
+# 			"name": ["in", list(set(users))],
+# 			"enabled": 1,
+# 			"user_type": "System User",
+# 			"email": ["is", "set"],
+# 		},
+# 		pluck="email",
+# 	)
+# 	return list(set(emails))
+
+def get_hr_emails():
+    users = frappe.get_all(
+        "Has Role",
+        filters={"role": ["in", NOTIFY_USER], "parenttype": "User"},
+        pluck="parent",
+    )
+    users = [u for u in set(users) if u not in ("Administrator", "Guest")]
+    if not users:
+        return []
+
+    emails = frappe.get_all(
+        "User",
+        filters={
+            "name": ["in", users],
+            "enabled": 1,
+            "user_type": "System User",
+            "email": ["is", "set"],
+        },
+        pluck="email",
+    )
+    return list(set(emails))
 
 
 # Start the daily ICP alert this many days before icp_fine_start_date
