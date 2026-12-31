@@ -230,7 +230,7 @@ def get_vacation_leave_pay(employee, date_of_settlement, monthly_salary=None):
         filters={
             "employee": employee, "docstatus": 1, "status": "Approved",
             "leave_type": ["in", types],
-            "to_date": [">=", getdate(date_of_settlement)],
+            # "to_date": [">=", getdate(date_of_settlement)],
             "custom_vacation_settlement": ["is", "not set"],
         },
         fields=["name", "leave_type", "from_date", "to_date", "total_leave_days"],
@@ -242,13 +242,28 @@ def get_vacation_leave_pay(employee, date_of_settlement, monthly_salary=None):
     } for a in apps]
 
 
+
 def link_vacation_leave(doc):
     if doc.type_of_settlement != "Vacation Settlement":
         return
     for row in doc.leave_pay or []:
-        if row.get("leave_application"):
-            frappe.db.set_value("Leave Application", row.leave_application,
-                                "custom_vacation_settlement", doc.name)
+        if not row.get("leave_application"):
+            continue
+        linked = frappe.db.get_value(
+            "Leave Application", row.leave_application, "custom_vacation_settlement")
+        if linked and linked != doc.name:
+            frappe.throw(_("{0} is already settled in {1}.").format(row.leave_application, linked))
+        frappe.db.set_value(
+            "Leave Application", row.leave_application, "custom_vacation_settlement", doc.name)
+
+            
+# def link_vacation_leave(doc):
+#     if doc.type_of_settlement != "Vacation Settlement":
+#         return
+#     for row in doc.leave_pay or []:
+#         if row.get("leave_application"):
+#             frappe.db.set_value("Leave Application", row.leave_application,
+#                                 "custom_vacation_settlement", doc.name)
 
 
 def unlink_vacation_leave(doc):

@@ -191,14 +191,20 @@ frappe.ui.form.on('Leave Settlement', {
 
         frappe.db.get_doc('Employee', frm.doc.employee).then(emp => {
 
-            let monthly_salary =
-                flt(emp.custom_basic) +
-                flt(emp.custom_food_allowances_fa) +
-                flt(emp.custom_house_rent_allowances) +
-                flt(emp.custom_other_allowances) +
-                flt(emp.custom_transporatation_allowances);
+            const monthly_salary = (emp.custom_job_offer_terms || [])
+                .reduce((total, row) => total + flt(row.value), 0);
 
             frm.set_value("monthly_salary", monthly_salary);
+
+
+            // let monthly_salary =
+            //     flt(emp.custom_basic) +
+            //     flt(emp.custom_food_allowances_fa) +
+            //     flt(emp.custom_house_rent_allowances) +
+            //     flt(emp.custom_other_allowances) +
+            //     flt(emp.custom_transporatation_allowances);
+
+            // frm.set_value("monthly_salary", monthly_salary);
         });
 
     },
@@ -330,18 +336,37 @@ frappe.ui.form.on('Leave Pay', {
     to: function(frm, cdt, cdn) {
         calculate_row(frm, cdt, cdn);
     },
+
+    // tenure: function(frm, cdt, cdn) {
+    //     let row = locals[cdt][cdn];
+    //     if (!row.leave_type) return;
+
+    //     let amount = (flt(frm.doc.monthly_salary) / 30) * flt(row.tenure);
+    //     frappe.model.set_value(cdt, cdn, "amount", flt(amount, 2));
+    // },
+
+
     tenure: function(frm, cdt, cdn) {
         let row = locals[cdt][cdn];
-        if (row.leave_type && row.tenure) {
-            frappe.db.get_value('Employee', frm.doc.employee, 'custom_total_salary_as_per_offer_letter', (r) => {
-                let offer_salary = flt(r.custom_total_salary_as_per_offer_letter) || 0;
-                if (offer_salary > 0) {
-                    let amount = (offer_salary / 30) * flt(row.tenure);
-                    frappe.model.set_value(cdt, cdn, "amount", amount);
-                }
-            });
+        if (!row.leave_type) return;
+
+        const salary = flt(frm.doc.monthly_salary);
+        let amount = (salary / 30) * flt(row.tenure);
+
+        if (frm.doc.type_of_settlement === "Vacation Settlement") {
+            const others = (frm.doc.leave_pay || [])
+                .filter(r => r.name !== row.name)
+                .reduce((total, r) => total + flt(r.amount), 0);
+            const limit = Math.max(salary - others, 0);
+
+            if (amount > limit) {
+                amount = limit;
+                frappe.show_alert({message: __("Leave Pay is limited to the Monthly Salary"), indicator: "orange"});
+            }
         }
-    }
+
+        frappe.model.set_value(cdt, cdn, "amount", flt(amount, 2));
+        },
 });
 
 frappe.ui.form.on('Ticket Allowance', {

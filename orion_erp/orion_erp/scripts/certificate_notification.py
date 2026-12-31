@@ -1,6 +1,32 @@
 import frappe
 from frappe.utils import today, date_diff
 
+def get_hr_recipients():
+    """Fetch all enabled HR Managers and HR Users."""
+
+    users = frappe.get_all(
+        "Has Role",
+        filters={
+            "role": ["in", ["HR Manager", "HR User"]]
+        },
+        pluck="parent",
+        distinct=True
+    )
+
+    if not users:
+        return []
+
+    emails = frappe.get_all(
+        "User",
+        filters={
+            "name": ["in", users],
+            "enabled": 1
+        },
+        pluck="email"
+    )
+
+    return list(set(filter(None, emails)))
+
 
 def certificate_expiry_notification():
 
@@ -15,7 +41,7 @@ def certificate_expiry_notification():
 
         notify_days = config.notify_before_days
 
-        role_recipients = get_users_by_role(config.role)
+        role_recipients = get_hr_recipients()
 
         filters, or_filters = parse_condition(config.condition)
 

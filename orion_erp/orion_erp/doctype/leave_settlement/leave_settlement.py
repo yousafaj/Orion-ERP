@@ -111,7 +111,7 @@ class LeaveSettlement(Document):
     def on_submit(self):
         mark_ticket_paid(self)
         create_leave_settlement_deduction(self)
-        create_ticket_allowance_additional_salary(self)
+        # create_ticket_allowance_additional_salary(self)
         create_leave_encashment_for_settlement(self)
         mark_recovered(self)
         link_vacation_leave(self)

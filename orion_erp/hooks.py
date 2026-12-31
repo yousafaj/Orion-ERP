@@ -132,14 +132,10 @@ fixtures = [
             ["name", "in", ["Saturday", "Sunday"]]
         ]
     },
-    #  {
-    #     "doctype": "Property Setter",
-    #     "filters": [
-    #         ["doc_type", "=", "Job Offer"],
-    #         ["field_name", "=", "status"],
-    #         ["property", "=", "options"]
-    #     ]
-    # }
+    {
+        "doctype": "Document Naming Rule"
+    },
+
 ]
 
 # Installation
@@ -245,7 +241,9 @@ override_doctype_class = {
     # "Leave Application": "orion_erp.orion_erp.overrides.leave_application.OrionLeaveApplication",
 	"Web Form": "orion_erp.orion_erp.overrides.web_form.CustomWebForm",
 	"Bank Statement Import": "orion_erp.orion_erp.overrides.bank_statement_import.CustomBankStatementImport",
-    "Material Request": "orion_erp.orion_erp.overrides.material_request.CustomMaterialRequest"
+    "Material Request": "orion_erp.orion_erp.overrides.material_request.CustomMaterialRequest",
+    "Salary Slip": "orion_erp.orion_erp.overrides.salary_slip.CustomSalarySlip",
+
 }
 # Document Events
 # ---------------

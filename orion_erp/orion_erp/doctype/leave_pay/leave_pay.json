@@ -5,51 +5,58 @@
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
-  "field_order": [
-    "leave_type",
-    "from",
-    "to",
-    "tenure",
-    "amount"
-  ],
-  "fields": [
-    {
-      "fieldname": "leave_type",
-      "fieldtype": "Link",
-      "in_list_view": 1,
-      "label": "Leave Type",
-      "options": "Leave Type"
-    },
-    {
-      "fieldname": "from",
-      "fieldtype": "Date",
-      "in_list_view": 1,
-      "label": "From"
-    },
-    {
-      "fieldname": "to",
-      "fieldtype": "Date",
-      "in_list_view": 1,
-      "label": "To"
-    },
-    {
-      "fieldname": "tenure",
-      "fieldtype": "Float",
-      "in_list_view": 1,
-      "label": "Tenure"
-    },
-    {
-      "fieldname": "amount",
-      "fieldtype": "Currency",
-      "in_list_view": 1,
-      "label": "Amount"
-    }
-  ],
+ "field_order": [
+  "leave_type",
+  "from",
+  "to",
+  "tenure",
+  "amount",
+  "leave_application"
+ ],
+ "fields": [
+  {
+   "fieldname": "leave_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Leave Type",
+   "options": "Leave Type"
+  },
+  {
+   "fieldname": "from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "From"
+  },
+  {
+   "fieldname": "to",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "To"
+  },
+  {
+   "fieldname": "tenure",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Tenure"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount"
+  },
+  {
+   "fieldname": "leave_application",
+   "fieldtype": "Link",
+   "label": "Leave Application",
+   "options": "Leave Application"
+  }
+ ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-04-09 08:42:17.396519",
+ "modified": "2026-12-30 12:33:18.936002",
  "modified_by": "Administrator",
  "module": "Orion ERP",
  "name": "Leave Pay",
